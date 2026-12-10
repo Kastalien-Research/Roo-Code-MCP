@@ -19,6 +19,8 @@ export async function countTokens(
 		pool = workerpool.pool(__dirname + "/workers/countTokens.js", {
 			maxWorkers: 1,
 			maxQueueSize: 10,
+			// The bundled tokenizer does not need the extension host's Node flags.
+			workerThreadOpts: { execArgv: [] },
 		})
 	}
 
