@@ -1,0 +1,69 @@
+{
+	"version": 1,
+	"paths": {
+		"decisionsDir": "decisions",
+		"wikiDir": "docs/wiki",
+		"stateDir": ".claude/state/decision-wiki"
+	},
+	"budgets": {
+		"injectionBytes": 8192,
+		"pageWholesaleBytes": 4096
+	},
+	"modules": {
+		"core-task": {
+			"globs": ["src/core/**"],
+			"why": "Task loop, tools, prompts, context management and auto-approval: the agent behaviour lives here.",
+			"gate": true
+		},
+		"api-providers": {
+			"globs": ["src/api/**"],
+			"why": "Provider handlers and message/stream transforms; each provider quirk is a decision worth recording.",
+			"gate": false
+		},
+		"mcp": {
+			"globs": ["src/services/mcp/**"],
+			"why": "MCP hub and server lifecycle, a self-contained protocol integration with its own compatibility choices.",
+			"gate": true
+		},
+		"services": {
+			"globs": ["src/services/**"],
+			"why": "Code index, checkpoints, tree-sitter, search, skills: supporting services with independent designs.",
+			"gate": false
+		},
+		"extension-host": {
+			"globs": [
+				"src/extension.ts",
+				"src/extension/**",
+				"src/activate/**",
+				"src/integrations/**",
+				"src/shared/**",
+				"src/utils/**",
+				"src/i18n/**",
+				"src/workers/**"
+			],
+			"why": "VS Code activation, terminal/editor integrations and shared glue between host and webview.",
+			"gate": false
+		},
+		"webview-ui": {
+			"globs": ["webview-ui/**"],
+			"why": "React UI, including the SettingsView cachedState pattern from AGENTS.md.",
+			"gate": false
+		},
+		"types-and-schemas": {
+			"globs": ["packages/types/**", "packages/ipc/**", "schemas/**"],
+			"why": "Shared types, IPC contract and published schemas: the public surface other packages depend on.",
+			"gate": true
+		},
+		"packages-and-apps": {
+			"globs": [
+				"packages/core/**",
+				"packages/vscode-shim/**",
+				"packages/build/**",
+				"packages/config-*/**",
+				"apps/**"
+			],
+			"why": "CLI, e2e, nightly build and supporting packages outside the main extension.",
+			"gate": false
+		}
+	}
+}
