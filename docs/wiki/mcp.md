@@ -3,16 +3,15 @@ module: mcp
 globs: [src/services/mcp/**]
 gate: true
 generated_hashes:
-    decisions: 31dc0d619215a1f6
-    edges: c33b637a98310f5b
-    global: 5393b6777e1ec8d6
+  decisions: 31dc0d619215a1f6
+  edges: c33b637a98310f5b
+  global: 5393b6777e1ec8d6
 generated_at: 2026-12-10T14:03:57.096Z
 ---
 
 _No curated preamble yet. Run `/decision-wiki:curate <module>` to write one that tells the story of the decisions below._
 
 <!-- BEGIN GENERATED: decisions -->
-
 ## Decisions
 
 ### [D-0001] src/services/mcp/CODEMAP.md is a documentation-only code map of McpHub.ts's reach (callers, dependencies, webview and tool-call round trips, second-order consumers, tests); it changes no runtime behaviour.
@@ -28,21 +27,16 @@ _Date: 2026-12-10T14:03:57.093Z · Modules: mcp · Session: bdc8546e-5525-4af1-a
 **Reversal conditions:** Line anchors drift as the linked files change; regenerate or drop the anchors if they become misleading. Move the hyperlinks into the diagram nodes if a previewer the team relies on supports relative click links.
 
 Files touched: `src/services/mcp/CODEMAP.md`
-
 <!-- END GENERATED: decisions -->
 
 <!-- BEGIN GENERATED: edges -->
-
 ## Edges
 
 _No decisions shared with other modules._
-
 <!-- END GENERATED: edges -->
 
 <!-- BEGIN GENERATED: global -->
-
 ## Global decisions
 
 _No global decisions recorded._
-
 <!-- END GENERATED: global -->
