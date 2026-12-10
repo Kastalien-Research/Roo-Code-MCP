@@ -1,6 +1,39 @@
 // npx vitest run src/services/ripgrep/__tests__/index.spec.ts
 
-import { truncateLine } from "../index"
+import * as path from "node:path"
+
+import { fileExistsAtPath } from "../../../utils/fs"
+import { getBinPath, truncateLine } from "../index"
+
+vi.mock("../../../utils/fs", () => ({ fileExistsAtPath: vi.fn() }))
+
+describe("Ripgrep binary lookup", () => {
+	const appRoot = path.resolve("vscode-app")
+	const binary = process.platform === "win32" ? "rg.exe" : "rg"
+
+	it.each([
+		["the legacy package", ["node_modules.asar.unpacked", "@vscode", "ripgrep", "bin"]],
+		[
+			"the unpacked universal package",
+			[
+				"node_modules.asar.unpacked",
+				"@vscode",
+				"ripgrep-universal",
+				"bin",
+				`${process.platform}-${process.arch}`,
+			],
+		],
+		[
+			"the universal package in node_modules",
+			["node_modules", "@vscode", "ripgrep-universal", "bin", `${process.platform}-${process.arch}`],
+		],
+	])("finds the executable in %s", async (_layout, segments) => {
+		const expected = path.join(appRoot, ...segments, binary)
+		vi.mocked(fileExistsAtPath).mockImplementation(async (candidate) => candidate === expected)
+
+		await expect(getBinPath(appRoot)).resolves.toBe(expected)
+	})
+})
 
 describe("Ripgrep line truncation", () => {
 	// The default MAX_LINE_LENGTH is 500 in the implementation
