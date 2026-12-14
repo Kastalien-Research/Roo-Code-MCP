@@ -10,6 +10,9 @@
 		"clean": "rimraf out .turbo"
 	},
 	"devDependencies": {
+		"@modelcontextprotocol/node": "2.1.2",
+		"@modelcontextprotocol/sdk": "1.12.0",
+		"@modelcontextprotocol/server": "2.5.0",
 		"@roo-code/config-eslint": "workspace:^",
 		"@roo-code/config-typescript": "workspace:^",
 		"@roo-code/types": "workspace:^",
