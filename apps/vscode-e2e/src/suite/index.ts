@@ -16,11 +16,18 @@ export async function run() {
 
 	const api = extension.isActive ? extension.exports : await extension.activate()
 
-	await api.setConfiguration({
+	const configuration = {
 		apiProvider: "openrouter" as const,
 		openRouterApiKey: process.env.OPENROUTER_API_KEY!,
 		openRouterModelId: "openai/gpt-4.1",
-	})
+	}
+
+	// Activation starts a background secrets refresh (code index) that can still be
+	// in flight here and overwrite the cached API key with the older, empty value,
+	// which makes the model call fail with a 401. The first call returns once the key
+	// is in secret storage, after those stale reads; the second restores the cache.
+	await api.setConfiguration(configuration)
+	await api.setConfiguration(configuration)
 
 	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
 	await waitFor(() => api.isReady())
