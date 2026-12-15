@@ -77,12 +77,12 @@ vi.mock("fs/promises")
 vi.mock("../../../core/webview/ClineProvider")
 
 // Mock the MCP SDK modules
-vi.mock("@modelcontextprotocol/sdk/client/stdio.js", () => ({
+vi.mock("@modelcontextprotocol/client/stdio", () => ({
 	StdioClientTransport: vi.fn(),
 	getDefaultEnvironment: vi.fn().mockReturnValue({ PATH: "/usr/bin" }),
 }))
 
-vi.mock("@modelcontextprotocol/sdk/client/index.js", () => ({
+vi.mock("@modelcontextprotocol/client", () => ({
 	Client: vi.fn(),
 }))
 
@@ -188,7 +188,7 @@ describe("McpHub", () => {
 	describe("Discriminated union type handling", () => {
 		it("should create connected connections with proper type", async () => {
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -204,7 +204,7 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
@@ -356,7 +356,7 @@ describe("McpHub", () => {
 			vi.mocked(chokidar.watch).mockReturnValue(mockWatcher as any)
 
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -372,7 +372,7 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
@@ -429,7 +429,7 @@ describe("McpHub", () => {
 			})
 
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -445,7 +445,7 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
@@ -639,7 +639,7 @@ describe("McpHub", () => {
 
 		it("should handle connection type checks safely", async () => {
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -655,7 +655,7 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
@@ -711,7 +711,7 @@ describe("McpHub", () => {
 
 		it("should handle connection deletion safely", async () => {
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -727,7 +727,7 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
@@ -1742,7 +1742,7 @@ describe("McpHub", () => {
 
 		it("should disconnect all servers when MCP is toggled from enabled to disabled", async () => {
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -1758,7 +1758,7 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
@@ -1862,7 +1862,7 @@ describe("McpHub", () => {
 			vi.clearAllMocks()
 
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -1878,7 +1878,7 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			Client.mockImplementation(() => ({
@@ -2028,8 +2028,8 @@ describe("McpHub", () => {
 			vi.clearAllMocks()
 
 			// Get references to the mocked constructors
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
+			const clientModule = await import("@modelcontextprotocol/client")
 			StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 			Client = clientModule.Client as ReturnType<typeof vi.fn>
 
