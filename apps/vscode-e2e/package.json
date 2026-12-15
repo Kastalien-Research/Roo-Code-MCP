@@ -10,6 +10,7 @@
 		"clean": "rimraf out .turbo"
 	},
 	"devDependencies": {
+		"@modelcontextprotocol/server": "2.5.0",
 		"@roo-code/config-eslint": "workspace:^",
 		"@roo-code/config-typescript": "workspace:^",
 		"@roo-code/types": "workspace:^",
@@ -19,7 +20,9 @@
 		"@vscode/test-cli": "^0.0.11",
 		"@vscode/test-electron": "^2.4.0",
 		"glob": "^11.1.0",
+		"mcp-sdk-legacy": "npm:@modelcontextprotocol/sdk@1.12.0",
 		"mocha": "^11.1.0",
-		"rimraf": "^6.0.1"
+		"rimraf": "^6.0.1",
+		"zod": "3.25.76"
 	}
 }
