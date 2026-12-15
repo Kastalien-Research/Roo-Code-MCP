@@ -41,7 +41,7 @@ flowchart LR
         TYPES["@roo-code/types<br/>mcp.ts"]
         UTILS["utils: mcp-name, config,<br/>safeWriteJson, fs, path"]
         I18N["i18n mcp.json"]
-        SDK["MCP SDK client<br/>+ 3 transports"]
+        SDK["MCP SDK v2 client<br/>+ 3 transports"]
         WATCH["chokidar +<br/>vscode watchers"]
     end
 
@@ -166,14 +166,14 @@ sequenceDiagram
 
 Versions are pinned in [`src/package.json`](../../package.json#L436).
 
-| Package                     | Used at                                                                                                               | Purpose                                                           |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `@modelcontextprotocol/sdk` | [`Client`](./McpHub.ts#L688), [stdio](./McpHub.ts#L723), [streamable-http](./McpHub.ts#L783), [SSE](./McpHub.ts#L827) | Protocol client and the three transports                          |
-| `reconnecting-eventsource`  | [`McpHub.ts:826`](./McpHub.ts#L826)                                                                                   | Replaces `global.EventSource` for SSE reconnects                  |
-| `chokidar`                  | [`setupFileWatcher`](./McpHub.ts#L1178)                                                                               | Restart a stdio server when its `watchPaths` or entry file change |
-| `zod`                       | [`ServerConfigSchema`](./McpHub.ts#L143), [`validateServerConfig`](./McpHub.ts#L215)                                  | Config validation and transport-type inference                    |
-| `fast-deep-equal`           | [`updateServerConnections`](./McpHub.ts#L1109)                                                                        | Skip reconnects when a config did not change                      |
-| `delay`                     | [`restartConnection`](./McpHub.ts#L1254)                                                                              | Pause before reconnecting                                         |
+| Package                        | Used at                                                                                                               | Purpose                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `@modelcontextprotocol/client` | [`Client`](./McpHub.ts#L679), [stdio](./McpHub.ts#L715), [streamable-http](./McpHub.ts#L774), [SSE](./McpHub.ts#L820) | Protocol client (v2, `auto` version negotiation) and the three transports |
+| `reconnecting-eventsource`     | [`McpHub.ts:826`](./McpHub.ts#L826)                                                                                   | Replaces `global.EventSource` for SSE reconnects                          |
+| `chokidar`                     | [`setupFileWatcher`](./McpHub.ts#L1178)                                                                               | Restart a stdio server when its `watchPaths` or entry file change         |
+| `zod/v4`                       | [`ServerConfigSchema`](./McpHub.ts#L143), [`validateServerConfig`](./McpHub.ts#L215)                                  | Config validation and transport-type inference                            |
+| `fast-deep-equal`              | [`updateServerConnections`](./McpHub.ts#L1109)                                                                        | Skip reconnects when a config did not change                              |
+| `delay`                        | [`restartConnection`](./McpHub.ts#L1254)                                                                              | Pause before reconnecting                                                 |
 
 ### VS Code API
 
