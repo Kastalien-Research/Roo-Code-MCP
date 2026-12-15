@@ -1,3 +1,4 @@
+import * as os from "os"
 import * as path from "path"
 import Mocha from "mocha"
 import { glob } from "glob"
@@ -37,6 +38,27 @@ async function configureProvider(api: RooCodeAPI) {
 	})
 }
 
+/** Refuse to run if the user's own configuration could reach the tests. */
+function assertIsolated(api: RooCodeAPI) {
+	const home = os.homedir()
+
+	if (!process.env.ROO_E2E_HOME || home !== process.env.ROO_E2E_HOME) {
+		throw new Error("The test host's home directory is not isolated; start the tests with runTest")
+	}
+
+	const { sidebarProvider } = api as unknown as {
+		sidebarProvider: { getSkillsManager(): { getAllSkills(): unknown[] } | undefined }
+	}
+
+	const skills = sidebarProvider.getSkillsManager()?.getAllSkills()
+
+	if (skills?.length !== 0) {
+		throw new Error(`Expected no skills in the isolated home, found ${skills?.length ?? "no skills manager"}`)
+	}
+
+	console.log(`Isolated home: ${home} (0 skills)`)
+}
+
 export async function run() {
 	const extension = vscode.extensions.getExtension<RooCodeAPI>("RooVeterinaryInc.roo-cline")
 
@@ -48,6 +70,7 @@ export async function run() {
 
 	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
 	await waitFor(() => api.isReady())
+	assertIsolated(api)
 	await configureProvider(api)
 
 	globalThis.api = api
