@@ -3,6 +3,7 @@
  * `stream-json` transcript.
  */
 import { readFileSync } from "node:fs"
+import path from "node:path"
 
 export const PROTOCOL_VERSION = "2026-07-28"
 
@@ -50,6 +51,43 @@ export const mcpResults = (events) =>
 		.map((e) => String(e.tool_result?.output ?? ""))
 
 const check = (name, ok, detail) => ({ name, ok: Boolean(ok), ...(detail !== undefined && { detail }) })
+
+/**
+ * Whether a skill's content reached the model. A `skill` call that finds nothing
+ * is model behaviour; only a found skill's message carries its `source`.
+ */
+function skillLoaded(events) {
+	const calls = events.filter((e) => e.type === "tool_use" && e.tool_use?.name === "skill")
+	const streamed = Object.values(calls.reduce((byId, e) => ((byId[e.id] ??= []).push(e), byId), {}))
+
+	return (
+		calls.some((e) => e.tool_use.input?.source) ||
+		streamed.some((parts) =>
+			parts
+				.map((e) => e.content ?? "")
+				.join("")
+				.includes('"source":'),
+		)
+	)
+}
+
+/** No skill was loaded, and there was none to list. Both fail if the evidence is missing. */
+export function skillChecks(cellDir) {
+	const read = (file) => {
+		try {
+			return readFileSync(path.join(cellDir, file), "utf8")
+		} catch {
+			return undefined
+		}
+	}
+	const transcript = read("transcript.jsonl")
+	const files = read("skill-files.json")
+
+	return [
+		check("transcript: no skill loaded", transcript !== undefined && !skillLoaded(parseJsonLines(transcript))),
+		check("home and workspace: no SKILL.md, so the skills list was empty", files === "[]", files),
+	]
+}
 
 /** echo with a fresh nonce, plus one resource read. */
 export function toolAndResourceChecks({ wire, events, nonce, marker }) {

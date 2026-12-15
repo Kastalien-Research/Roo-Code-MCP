@@ -33,6 +33,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	renameSync,
 	rmSync,
@@ -51,6 +52,7 @@ import {
 	protocolChecks,
 	readWire,
 	rpcMessages,
+	skillChecks,
 	timeoutChecks,
 	toolAndResourceChecks,
 } from "./checks.mjs"
@@ -186,6 +188,12 @@ function isolatedEnv(home) {
 	return { ...Object.fromEntries(inherited), HOME: home, USERPROFILE: home }
 }
 
+/** Every SKILL.md under a directory; skills are only discovered in HOME and the workspace. */
+const skillFiles = (dir) =>
+	readdirSync(dir, { recursive: true })
+		.filter((file) => path.basename(file) === "SKILL.md")
+		.map((file) => path.join(dir, file))
+
 /** One CLI process in its own process group, with its transcript saved as it arrives. */
 function startCli(cellDir, workspace, args, { watchShim = false } = {}) {
 	const transcript = path.join(cellDir, "transcript.jsonl")
@@ -224,6 +232,8 @@ function startCli(cellDir, workspace, args, { watchShim = false } = {}) {
 		child.on("error", () => resolve(-1))
 		child.on("close", (code, signal) => resolve(code ?? signal))
 	}).then((code) => {
+		// Record what could have filled the skills list, before HOME is removed.
+		writeFileSync(path.join(cellDir, "skill-files.json"), JSON.stringify([home, workspace].flatMap(skillFiles)))
 		rmSync(home, { recursive: true, force: true, maxRetries: 5 })
 		return (session.exitCode = code)
 	})
@@ -338,12 +348,6 @@ async function withCell(name, { era, transport }, body) {
 }
 
 const cliExit = (code) => ({ name: "cli: exit code 0", ok: code === 0, detail: code })
-
-/** The isolated HOME and the workspace hold no skills, so any skill use means a leak. */
-function noSkillCheck(transcript) {
-	const events = existsSync(transcript) ? parseJsonLines(readFileSync(transcript, "utf8")) : []
-	return { name: "transcript: no skill loaded", ok: !events.some((e) => e.tool_use?.name === "skill") }
-}
 
 // ---------------------------------------------------------------------------
 // Cells
@@ -507,7 +511,7 @@ for (const name of selected) {
 		checks = [{ name: "runner", ok: false, detail: String(error?.stack ?? error) }]
 	}
 
-	checks.push(noSkillCheck(path.join(out, name, "transcript.jsonl")))
+	checks.push(...skillChecks(path.join(out, name)))
 
 	const failed = checks.filter((c) => !c.ok)
 	const ok = failed.length === 0
