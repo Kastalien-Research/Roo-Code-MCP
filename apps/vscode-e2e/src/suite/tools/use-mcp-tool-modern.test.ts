@@ -14,6 +14,8 @@ import { setDefaultSuiteTimeout } from "../test-utils"
 const RESOURCE_URI = "fixture://greeting"
 const RESOURCE_TEXT = "fixture-resource-text-7f3a9c"
 const META = "io.modelcontextprotocol/"
+// Opt-in: an absolute directory that keeps the wire logs after the run. Only the logs are copied.
+const EVIDENCE_DIR = process.env.MCP_E2E_EVIDENCE_DIR
 
 type WireEntry = {
 	pid: number
@@ -91,7 +93,23 @@ suite("Roo Code use_mcp_tool Tool with 2026-07-28 servers", function () {
 
 		await fs.writeFile(mcpConfig, JSON.stringify({ mcpServers: {} }))
 		httpServer?.kill()
-		await fs.rm(tempDir, { recursive: true, force: true })
+
+		try {
+			if (EVIDENCE_DIR) {
+				await fs.mkdir(EVIDENCE_DIR, { recursive: true })
+
+				for (const wireLog of Object.values(wireLogs)) {
+					// A server that never started has no log.
+					await fs.copyFile(wireLog, path.join(EVIDENCE_DIR, path.basename(wireLog))).catch((error) => {
+						if (error.code !== "ENOENT") {
+							throw error
+						}
+					})
+				}
+			}
+		} finally {
+			await fs.rm(tempDir, { recursive: true, force: true })
+		}
 	})
 
 	/** Run one task that calls `echo` and reads the resource; returns the MCP responses. */
@@ -185,7 +203,15 @@ suite("Roo Code use_mcp_tool Tool with 2026-07-28 servers", function () {
 			assert.strictEqual(headers?.["mcp-method"], message?.method)
 		}
 
-		assert.strictEqual(call.headers?.["mcp-name"], "echo")
-		assert.strictEqual(received(wire, "resources/read")[0]?.headers?.["mcp-name"], RESOURCE_URI)
+		for (const { headers } of received(wire, "tools/call")) {
+			assert.strictEqual(headers?.["mcp-name"], "echo")
+		}
+
+		const reads = received(wire, "resources/read")
+		assert.ok(reads.length > 0, "Server should have received resources/read")
+
+		for (const { headers } of reads) {
+			assert.strictEqual(headers?.["mcp-name"], RESOURCE_URI)
+		}
 	})
 })
