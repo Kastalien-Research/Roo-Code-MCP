@@ -1,9 +1,10 @@
 import * as assert from "assert"
 
-import { RooCodeEventName, type ClineMessage } from "@roo-code/types"
+import type { ClineMessage } from "@roo-code/types"
 
 import { waitUntilCompleted } from "./utils"
 import { setDefaultSuiteTimeout } from "./test-utils"
+import { RooCodeEventName } from "./events"
 
 suite("Roo Code Task", function () {
 	setDefaultSuiteTimeout(this)

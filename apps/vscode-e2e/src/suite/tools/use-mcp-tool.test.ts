@@ -4,10 +4,11 @@ import * as path from "path"
 import * as os from "os"
 import * as vscode from "vscode"
 
-import { RooCodeEventName, type ClineMessage } from "@roo-code/types"
+import type { ClineMessage } from "@roo-code/types"
 
 import { waitFor, sleep } from "../utils"
 import { setDefaultSuiteTimeout } from "../test-utils"
+import { RooCodeEventName } from "../events"
 
 suite("Roo Code use_mcp_tool Tool", function () {
 	setDefaultSuiteTimeout(this)

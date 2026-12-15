@@ -1,9 +1,8 @@
 import * as assert from "assert"
 
-import { RooCodeEventName } from "@roo-code/types"
-
 import { waitUntilCompleted } from "./utils"
 import { setDefaultSuiteTimeout } from "./test-utils"
+import { RooCodeEventName } from "./events"
 
 suite("Roo Code Modes", function () {
 	setDefaultSuiteTimeout(this)

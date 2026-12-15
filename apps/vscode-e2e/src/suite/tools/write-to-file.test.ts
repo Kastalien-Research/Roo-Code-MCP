@@ -3,10 +3,11 @@ import * as fs from "fs/promises"
 import * as path from "path"
 import * as os from "os"
 
-import { RooCodeEventName, type ClineMessage } from "@roo-code/types"
+import type { ClineMessage } from "@roo-code/types"
 
 import { waitFor, sleep } from "../utils"
 import { setDefaultSuiteTimeout } from "../test-utils"
+import { RooCodeEventName } from "../events"
 
 suite.skip("Roo Code write_to_file Tool", function () {
 	setDefaultSuiteTimeout(this)
