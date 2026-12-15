@@ -1,3 +1,6 @@
+// Keep first: it must run before `./utils` loads `@roo-code/types`.
+import "./require-hook"
+
 import * as path from "path"
 import Mocha from "mocha"
 import { glob } from "glob"
