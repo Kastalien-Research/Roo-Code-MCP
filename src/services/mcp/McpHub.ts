@@ -2,22 +2,13 @@ import * as fs from "fs/promises"
 import * as path from "path"
 
 import * as vscode from "vscode"
-import { Client } from "@modelcontextprotocol/sdk/client/index.js"
-import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js"
-import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js"
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
+import { Client, SSEClientTransport, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/client/stdio"
 import ReconnectingEventSource from "reconnecting-eventsource"
-import {
-	CallToolResultSchema,
-	ListResourcesResultSchema,
-	ListResourceTemplatesResultSchema,
-	ListToolsResultSchema,
-	ReadResourceResultSchema,
-} from "@modelcontextprotocol/sdk/types.js"
 import chokidar, { FSWatcher } from "chokidar"
 import delay from "delay"
 import deepEqual from "fast-deep-equal"
-import { z } from "zod"
+import { z } from "zod/v4"
 
 import type {
 	McpResource,
@@ -94,7 +85,7 @@ const createServerTypeSchema = () => {
 			command: z.string().min(1, "Command cannot be empty"),
 			args: z.array(z.string()).optional(),
 			cwd: z.string().default(() => vscode.workspace.workspaceFolders?.at(0)?.uri.fsPath ?? process.cwd()),
-			env: z.record(z.string()).optional(),
+			env: z.record(z.string(), z.string()).optional(),
 			// Ensure no SSE fields are present
 			url: z.undefined().optional(),
 			headers: z.undefined().optional(),
@@ -108,7 +99,7 @@ const createServerTypeSchema = () => {
 		BaseConfigSchema.extend({
 			type: z.enum(["sse"]).optional(),
 			url: z.string().url("URL must be a valid URL format"),
-			headers: z.record(z.string()).optional(),
+			headers: z.record(z.string(), z.string()).optional(),
 			// Ensure no stdio fields are present
 			command: z.undefined().optional(),
 			args: z.undefined().optional(),
@@ -123,7 +114,7 @@ const createServerTypeSchema = () => {
 		BaseConfigSchema.extend({
 			type: z.enum(["streamable-http"]).optional(),
 			url: z.string().url("URL must be a valid URL format"),
-			headers: z.record(z.string()).optional(),
+			headers: z.record(z.string(), z.string()).optional(),
 			// Ensure no stdio fields are present
 			command: z.undefined().optional(),
 			args: z.undefined().optional(),
@@ -144,7 +135,7 @@ export const ServerConfigSchema = createServerTypeSchema()
 
 // Settings schema
 const McpSettingsSchema = z.object({
-	mcpServers: z.record(ServerConfigSchema),
+	mcpServers: z.record(z.string(), ServerConfigSchema),
 })
 
 export class McpHub {
@@ -259,7 +250,7 @@ export class McpHub {
 		} catch (validationError) {
 			if (validationError instanceof z.ZodError) {
 				// Extract and format validation errors
-				const errorMessages = validationError.errors
+				const errorMessages = validationError.issues
 					.map((err) => `${err.path.join(".")}: ${err.message}`)
 					.join("; ")
 				throw new Error(
@@ -338,7 +329,7 @@ export class McpHub {
 			const result = McpSettingsSchema.safeParse(config)
 
 			if (!result.success) {
-				const errorMessages = result.error.errors
+				const errorMessages = result.error.issues
 					.map((err) => `${err.path.join(".")}: ${err.message}`)
 					.join("\n")
 				vscode.window.showErrorMessage(t("mcp:errors.invalid_settings_validation", { errorMessages }))
@@ -427,7 +418,7 @@ export class McpHub {
 				await this.updateServerConnections(result.data.mcpServers || {}, "project")
 			} else {
 				// Format validation errors for better user feedback
-				const errorMessages = result.error.errors
+				const errorMessages = result.error.issues
 					.map((err) => `${err.path.join(".")}: ${err.message}`)
 					.join("\n")
 				console.error("Invalid project MCP settings format:", errorMessages)
@@ -560,7 +551,7 @@ export class McpHub {
 				// Pass all servers including disabled ones - they'll be handled in updateServerConnections
 				await this.updateServerConnections(result.data.mcpServers || {}, source, false)
 			} else {
-				const errorMessages = result.error.errors
+				const errorMessages = result.error.issues
 					.map((err) => `${err.path.join(".")}: ${err.message}`)
 					.join("\n")
 				console.error(`Invalid ${source} MCP settings format:`, errorMessages)
@@ -692,6 +683,8 @@ export class McpHub {
 				},
 				{
 					capabilities: {},
+					// Probe with server/discover (2026-07-28), fall back to initialize for older servers
+					versionNegotiation: { mode: "auto" },
 				},
 			)
 
@@ -750,9 +743,8 @@ export class McpHub {
 					await this.notifyWebviewOfServerChanges()
 				}
 
-				// transport.stderr is only available after the process has been started. However we can't start it separately from the .connect() call because it also starts the transport. And we can't place this after the connect call since we need to capture the stderr stream before the connection is established, in order to capture errors during the connection process.
-				// As a workaround, we start the transport ourselves, and then monkey-patch the start method to no-op so that .connect() doesn't try to start it again.
-				await transport.start()
+				// stderr is piped, so the stream exists before the process starts. Listen now to
+				// capture errors raised while client.connect() is starting the server.
 				const stderrStream = transport.stderr
 				if (stderrStream) {
 					stderrStream.on("data", async (data: Buffer) => {
@@ -790,6 +782,11 @@ export class McpHub {
 				transport.onerror = async (error) => {
 					console.error(`Transport error for "${name}" (streamable-http):`, error)
 					const connection = this.findConnection(name, source)
+					// An older server rejecting the version probe reports an error here before the
+					// client falls back to initialize. A failed connect is recorded by the catch below.
+					if (connection?.server.status === "connecting") {
+						return
+					}
 					if (connection) {
 						connection.server.status = "disconnected"
 						this.appendErrorMessage(connection, error instanceof Error ? error.message : `${error}`)
@@ -816,7 +813,11 @@ export class McpHub {
 					max_retry_time: 5000, // Maximum retry time in milliseconds
 					withCredentials: configInjected.headers?.["Authorization"] ? true : false, // Enable credentials if Authorization header exists
 					fetch: (url: string | URL, init: RequestInit) => {
-						const headers = new Headers({ ...(init?.headers || {}), ...(configInjected.headers || {}) })
+						// init.headers is a Headers instance, which object spread would drop
+						const headers = new Headers(init?.headers)
+						for (const [key, value] of Object.entries(configInjected.headers || {})) {
+							headers.set(key, value)
+						}
 						return fetch(url, {
 							...init,
 							headers,
@@ -852,11 +853,6 @@ export class McpHub {
 				throw new Error(`Unsupported MCP server type: ${(configInjected as any).type}`)
 			}
 
-			// Only override transport.start for stdio transports that have already been started
-			if (configInjected.type === "stdio") {
-				transport.start = async () => {}
-			}
-
 			// Create a connected connection
 			const connection: ConnectedMcpConnection = {
 				type: "connected",
@@ -875,7 +871,8 @@ export class McpHub {
 			this.connections.push(connection)
 
 			// Connect (this will automatically start the transport)
-			await client.connect(transport)
+			// HTTP+SSE predates 2026-07-28, so SSE servers are not probed
+			await client.connect(transport, configInjected.type === "sse" ? { prior: { kind: "legacy" } } : undefined)
 			connection.server.status = "connected"
 			connection.server.error = ""
 			connection.server.instructions = client.getInstructions()
@@ -986,7 +983,7 @@ export class McpHub {
 				return []
 			}
 
-			const response = await connection.client.request({ method: "tools/list" }, ListToolsResultSchema)
+			const response = await connection.client.listTools(undefined, { cacheMode: "refresh" })
 
 			// Determine the actual source of the server
 			const actualSource = connection.server.source || "global"
@@ -1043,7 +1040,7 @@ export class McpHub {
 			if (!connection || connection.type !== "connected") {
 				return []
 			}
-			const response = await connection.client.request({ method: "resources/list" }, ListResourcesResultSchema)
+			const response = await connection.client.listResources(undefined, { cacheMode: "refresh" })
 			return response?.resources || []
 		} catch (error) {
 			// console.error(`Failed to fetch resources for ${serverName}:`, error)
@@ -1060,10 +1057,7 @@ export class McpHub {
 			if (!connection || connection.type !== "connected") {
 				return []
 			}
-			const response = await connection.client.request(
-				{ method: "resources/templates/list" },
-				ListResourceTemplatesResultSchema,
-			)
+			const response = await connection.client.listResourceTemplates(undefined, { cacheMode: "refresh" })
 			return response?.resourceTemplates || []
 		} catch (error) {
 			// console.error(`Failed to fetch resource templates for ${serverName}:`, error)
@@ -1716,15 +1710,7 @@ export class McpHub {
 		if (connection.server.disabled) {
 			throw new Error(`Server "${serverName}" is disabled`)
 		}
-		return await connection.client.request(
-			{
-				method: "resources/read",
-				params: {
-					uri,
-				},
-			},
-			ReadResourceResultSchema,
-		)
+		return await connection.client.readResource({ uri }, { cacheMode: "bypass" })
 	}
 
 	async callTool(
@@ -1753,19 +1739,7 @@ export class McpHub {
 			timeout = 60 * 1000
 		}
 
-		return await connection.client.request(
-			{
-				method: "tools/call",
-				params: {
-					name: toolName,
-					arguments: toolArguments,
-				},
-			},
-			CallToolResultSchema,
-			{
-				timeout,
-			},
-		)
+		return await connection.client.callTool({ name: toolName, arguments: toolArguments }, { timeout })
 	}
 
 	/**
