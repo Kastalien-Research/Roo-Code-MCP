@@ -232,10 +232,15 @@ function startCli(cellDir, workspace, args, { watchShim = false } = {}) {
 	return session
 }
 
-/** Send one prompt on a stdin-stream session and wait for that turn's result. */
+/**
+ * Whether the model finished a turn. It may report with attempt_completion or
+ * ask a follow-up question instead; which one is not client behaviour.
+ */
+const endsTurn = (event) => event.type === "result" || (event.subtype === "followup" && event.done === true)
+
+/** Send one prompt on a stdin-stream session and wait for the model to finish the turn. */
 async function turn(session, command, requestId, prompt) {
 	const from = session.events.length
-	const count = session.events.filter((e) => e.type === "result").length
 	const failed = () =>
 		session.events
 			.slice(from)
@@ -243,13 +248,7 @@ async function turn(session, command, requestId, prompt) {
 
 	session.send({ command, requestId, prompt })
 
-	await until(
-		() =>
-			session.events.filter((e) => e.type === "result").length > count ||
-			failed() ||
-			session.exitCode !== undefined,
-		180_000,
-	)
+	await until(() => session.events.slice(from).some(endsTurn) || failed() || session.exitCode !== undefined, 180_000)
 
 	if (command === "message" && failed()?.code === "no_active_task") {
 		return turn(session, "start", `${requestId}-start`, prompt)
@@ -421,10 +420,8 @@ function configCell(name, era, edit) {
 						calls.some((m) => m.pid !== pid),
 					)
 				} else {
-					check(
-						"transcript: the model took a second turn",
-						secondEvents.some((e) => e.type === "result"),
-					)
+					// Without this, the two checks below would pass if the prompt never reached the model.
+					check("transcript: the model took a second turn", secondEvents.some(endsTurn))
 					check("transcript: no echo result from the server", !answered)
 					check("wire: no tools/call after the edit", calls.length === 0)
 				}
