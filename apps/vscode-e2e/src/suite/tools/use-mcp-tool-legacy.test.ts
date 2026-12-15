@@ -171,7 +171,7 @@ suite("Roo Code use_mcp_tool with pre-2026 servers", function () {
 		try {
 			await api.startNewTask({
 				configuration: { mode: "code", autoApprovalEnabled: true, alwaysAllowMcp: true, mcpEnabled: true },
-				text: `Use MCP for two steps, then finish. 1) Call the tool "echo" on the MCP server "${server}" with the arguments {"message": "${nonce}"}. 2) Read the resource "${surface.RESOURCE_URI}" from the MCP server "${server}". Then use attempt_completion to report both results verbatim.`,
+				text: `Use MCP for two steps, then finish. 1) Call the tool "echo" on the MCP server "${server}" with the arguments {"message": "${nonce}"}. "echo" is a tool, not a resource: call the MCP tool itself. 2) Read the resource "${surface.RESOURCE_URI}" from the MCP server "${server}". Then use attempt_completion to report both results verbatim.`,
 			})
 
 			await waitFor(() => completed, { timeout: 90_000 })
