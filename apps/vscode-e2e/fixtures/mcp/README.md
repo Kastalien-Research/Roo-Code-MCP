@@ -67,3 +67,12 @@ The extension test host loads the CJS build of `@roo-code/types`, which calls `r
 start with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/suite/resolve-poe-code.ts` points that one request at the package's
 `dist/code.js`. It affects the test host's module loading only; the extension bundle and the CLI matrix do not use it.
 It can be removed once the CJS build of `@roo-code/types` loads in plain Node.
+
+## Why the e2e harness sets the provider configuration twice
+
+`src/suite/index.ts` calls `api.setConfiguration` again once the sidebar is ready. With a single call, tasks run without
+the OpenRouter key and every model request fails with `401 Missing Authentication header`. The cause is a startup race in
+the extension: the code index manager, initialized in the background during activation, calls
+`ContextProxy.refreshSecrets()`. A secret read that began before the key was stored completes afterwards and overwrites
+the cached key with nothing, although secret storage still holds it. The second call happens after those reads are done.
+The race itself is in `src/` and is not changed here.
