@@ -1,4 +1,5 @@
-import { RooCodeEventName, type RooCodeAPI } from "@roo-code/types"
+import type { RooCodeAPI } from "@roo-code/types"
+import { RooCodeEventName } from "./events"
 
 type WaitForOptions = {
 	timeout?: number
