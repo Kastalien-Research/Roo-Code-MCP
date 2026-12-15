@@ -43,6 +43,42 @@ async function readWire(file: string): Promise<WireEntry[]> {
 		.map((line) => JSON.parse(line))
 }
 
+const isAlive = (pid: number) => {
+	try {
+		process.kill(pid, 0)
+		return true
+	} catch {
+		return false
+	}
+}
+
+/** Wait for the stdio fixtures to leave, forcing any that stay, so none writes its log again. */
+async function stopStdioServers(wireLog: string) {
+	const running = async () => [...new Set((await readWire(wireLog)).map(({ pid }) => pid))].filter(isAlive)
+
+	try {
+		await waitFor(async () => (await running()).length === 0, { timeout: 10_000 })
+	} catch {
+		for (const pid of await running()) {
+			process.kill(pid, "SIGKILL")
+		}
+
+		await waitFor(async () => (await running()).length === 0, { timeout: 10_000 })
+	}
+}
+
+async function stopServer(server: ChildProcess | undefined) {
+	if (!server || server.exitCode !== null || server.signalCode !== null) {
+		return
+	}
+
+	const exited = new Promise((resolve) => server.once("exit", resolve))
+	const force = setTimeout(() => server.kill("SIGKILL"), 10_000)
+	server.kill()
+	await exited
+	clearTimeout(force)
+}
+
 const rpcMessages = (wire: WireEntry[]) =>
 	wire.flatMap((entry) => {
 		const rpc = entry.message ?? entry.body
@@ -123,9 +159,14 @@ suite("Roo Code use_mcp_tool Tool (2026-07-28 servers)", function () {
 			// Task might not be running
 		}
 
-		await fs.rm(path.join(workspaceDir, ".roo"), { recursive: true, force: true })
-		httpServer?.kill()
-		await fs.rm(logDir, { recursive: true, force: true })
+		// Deleting the config file makes the extension close its servers.
+		await fs.rm(path.join(workspaceDir, ".roo", "mcp.json"), { force: true })
+		await stopStdioServers(wireLogs["modern-stdio"])
+		await stopServer(httpServer)
+
+		const removal = { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }
+		await fs.rm(path.join(workspaceDir, ".roo"), removal)
+		await fs.rm(logDir, removal)
 	})
 
 	setup(async () => {
