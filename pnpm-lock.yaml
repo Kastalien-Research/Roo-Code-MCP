@@ -279,6 +279,9 @@ importers:
       '@vscode/test-electron':
         specifier: ^2.4.0
         version: 2.5.2
+      esbuild:
+        specifier: '>=0.25.0'
+        version: 0.25.9
       glob:
         specifier: '>=11.1.0'
         version: 11.1.0
