@@ -53,18 +53,19 @@ vi.mock("../../../utils/safeWriteJson", () => ({
 	safeWriteJson: vi.fn().mockResolvedValue(undefined),
 }))
 
-vi.mock("@modelcontextprotocol/sdk/types.js", () => ({
-	CallToolResultSchema: {},
-	ListResourcesResultSchema: {},
-	ListResourceTemplatesResultSchema: {},
-	ListToolsResultSchema: {},
-	ReadResourceResultSchema: {},
+vi.mock("@modelcontextprotocol/client", () => ({
+	Client: vi.fn().mockImplementation(() => ({
+		connect: vi.fn().mockResolvedValue(undefined),
+		close: vi.fn().mockResolvedValue(undefined),
+		listTools: vi.fn().mockResolvedValue({ tools: [] }),
+		callTool: vi.fn().mockResolvedValue({ content: [] }),
+	})),
 	ErrorCode: {
 		InvalidRequest: "InvalidRequest",
 		MethodNotFound: "MethodNotFound",
 		InternalError: "InternalError",
 	},
-	McpError: class McpError extends Error {
+	ProtocolError: class McpError extends Error {
 		code: string
 		constructor(code: string, message: string) {
 			super(message)
@@ -74,16 +75,7 @@ vi.mock("@modelcontextprotocol/sdk/types.js", () => ({
 	},
 }))
 
-vi.mock("@modelcontextprotocol/sdk/client/index.js", () => ({
-	Client: vi.fn().mockImplementation(() => ({
-		connect: vi.fn().mockResolvedValue(undefined),
-		close: vi.fn().mockResolvedValue(undefined),
-		listTools: vi.fn().mockResolvedValue({ tools: [] }),
-		callTool: vi.fn().mockResolvedValue({ content: [] }),
-	})),
-}))
-
-vi.mock("@modelcontextprotocol/sdk/client/stdio.js", () => ({
+vi.mock("@modelcontextprotocol/client/stdio", () => ({
 	StdioClientTransport: vi.fn().mockImplementation(() => ({
 		connect: vi.fn().mockResolvedValue(undefined),
 		close: vi.fn().mockResolvedValue(undefined),
