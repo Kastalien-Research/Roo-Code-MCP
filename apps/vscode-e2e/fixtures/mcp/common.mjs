@@ -23,7 +23,9 @@ export const SLOW_TOOL = {
 	inputSchema: { type: "object", properties: { seconds: { type: "number" } } },
 }
 
+// Lenient, because the runner imports the surface constants from this module.
 const { values } = parseArgs({
+	strict: false,
 	options: {
 		transport: { type: "string", default: "stdio" },
 		log: { type: "string" },
