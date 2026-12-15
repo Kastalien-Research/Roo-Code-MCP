@@ -4,8 +4,9 @@ import * as path from "path"
 import * as os from "os"
 import * as vscode from "vscode"
 
-import { RooCodeEventName, type ClineMessage } from "@roo-code/types"
+import type { ClineMessage } from "@roo-code/types"
 
+import { RooCodeEventName } from "../event-names"
 import { waitFor, sleep } from "../utils"
 import { setDefaultSuiteTimeout } from "../test-utils"
 
