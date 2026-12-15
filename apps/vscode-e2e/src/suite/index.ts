@@ -1,3 +1,6 @@
+// Must stay first: it has to run before `./utils` loads `@roo-code/types`.
+import "./resolve-poe-code"
+
 import * as path from "path"
 import Mocha from "mocha"
 import { glob } from "glob"

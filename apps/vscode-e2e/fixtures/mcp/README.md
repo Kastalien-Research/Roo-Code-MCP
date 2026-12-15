@@ -59,3 +59,11 @@ Each cell directory holds `transcript.ndjson`, `events-timed.ndjson` (the same e
 see edits to `.roo/mcp.json` at all. `cli-watch-preload.cjs` replaces it, for MCP config files only, with one based on
 `fs.watchFile`. The hub's own reaction to the change (debounce, diff, reconnect) runs unmodified. The connect and timeout
 cells run without the preload.
+
+## Why the e2e suite redirects one `require`
+
+The extension test host loads the CJS build of `@roo-code/types`, which calls `require("ai-sdk-provider-poe/code")`.
+`ai-sdk-provider-poe@2.0.18` exports that subpath under the `import` condition only, so every e2e suite used to fail to
+start with `ERR_PACKAGE_PATH_NOT_EXPORTED`. `src/suite/resolve-poe-code.ts` points that one request at the package's
+`dist/code.js`. It affects the test host's module loading only; the extension bundle and the CLI matrix do not use it.
+It can be removed once the CJS build of `@roo-code/types` loads in plain Node.
