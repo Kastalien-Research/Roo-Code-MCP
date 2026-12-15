@@ -12,7 +12,7 @@ import { setDefaultSuiteTimeout } from "../test-utils"
 
 type Check = { name: string; ok: boolean; detail: string }
 type WireContext = { nonce: string; uri: string }
-type WireEvent = { event: string; message?: { method?: string } }
+type WireEvent = { event: string; error?: string; message?: { method?: string } }
 
 // out/suite/tools -> apps/vscode-e2e/fixtures/mcp
 const fixtures = path.resolve(__dirname, "../../../fixtures/mcp")
@@ -42,6 +42,18 @@ suite("Roo Code use_mcp_tool with 2026-07-28 servers", function () {
 
 	const isListed = (server: string) =>
 		wire.readJsonl(logFor(server)).some((event) => event.message?.method === "resources/templates/list")
+
+	/** Fails fast, with what the server saw, when the client never got through its startup listing. */
+	const assertConnected = (server: string) => {
+		const events = wire.readJsonl(logFor(server))
+		const seen = events.flatMap((event) => (event.message?.method ? [event.message.method] : []))
+		const errors = events.flatMap((event) => (event.event === "server-error" ? [event.error] : []))
+
+		assert.ok(
+			isListed(server),
+			`MCP connection to "${server}" failed. Server received: ${seen.join(", ") || "nothing"}. Server errors: ${errors[0] ?? "none logged"}. Wire log: ${logFor(server)}`,
+		)
+	}
 
 	suiteSetup(async () => {
 		// MCP_EVIDENCE_DIR keeps the wire logs after the run.
@@ -122,6 +134,8 @@ suite("Roo Code use_mcp_tool with 2026-07-28 servers", function () {
 	})
 
 	const useServer = async (server: string, checks: (events: WireEvent[], context: WireContext) => Check[]) => {
+		assertConnected(server)
+
 		const api = globalThis.api
 		const nonce = `nonce-${server}-${Date.now()}`
 		const responses: string[] = []
