@@ -56,27 +56,6 @@ vi.mock("../../../utils/storage", () => ({
 	getGlobalStoragePath: vi.fn().mockResolvedValue("/test/storage/path"),
 }))
 
-vi.mock("@modelcontextprotocol/sdk/types.js", () => ({
-	CallToolResultSchema: {},
-	ListResourcesResultSchema: {},
-	ListResourceTemplatesResultSchema: {},
-	ListToolsResultSchema: {},
-	ReadResourceResultSchema: {},
-	ErrorCode: {
-		InvalidRequest: "InvalidRequest",
-		MethodNotFound: "MethodNotFound",
-		InternalError: "InternalError",
-	},
-	McpError: class McpError extends Error {
-		code: string
-		constructor(code: string, message: string) {
-			super(message)
-			this.code = code
-			this.name = "McpError"
-		}
-	},
-}))
-
 // Remove duplicate mock - it's already defined below.
 
 const mockAddCustomInstructions = vi.fn().mockResolvedValue("Combined instructions")
@@ -94,16 +73,18 @@ vi.mock("delay", () => {
 
 // MCP-related modules are mocked once above (lines 87-109).
 
-vi.mock("@modelcontextprotocol/sdk/client/index.js", () => ({
+vi.mock("@modelcontextprotocol/client", () => ({
 	Client: vi.fn().mockImplementation(() => ({
 		connect: vi.fn().mockResolvedValue(undefined),
 		close: vi.fn().mockResolvedValue(undefined),
 		listTools: vi.fn().mockResolvedValue({ tools: [] }),
 		callTool: vi.fn().mockResolvedValue({ content: [] }),
 	})),
+	SSEClientTransport: vi.fn(),
+	StreamableHTTPClientTransport: vi.fn(),
 }))
 
-vi.mock("@modelcontextprotocol/sdk/client/stdio.js", () => ({
+vi.mock("@modelcontextprotocol/client/stdio", () => ({
 	StdioClientTransport: vi.fn().mockImplementation(() => ({
 		connect: vi.fn().mockResolvedValue(undefined),
 		close: vi.fn().mockResolvedValue(undefined),
