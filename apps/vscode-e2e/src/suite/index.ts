@@ -1,10 +1,14 @@
+// Keep first: it must run before `./utils` loads `@roo-code/types`.
+import "./require-hook"
+
 import * as path from "path"
 import Mocha from "mocha"
 import { glob } from "glob"
 import * as vscode from "vscode"
 
-import type { RooCodeAPI } from "@roo-code/types"
+import { RooCodeEventName, type RooCodeAPI } from "@roo-code/types"
 
+import { acceptCompletionResults } from "./accept-completion"
 import { waitFor } from "./utils"
 
 export async function run() {
@@ -16,14 +20,19 @@ export async function run() {
 
 	const api = extension.isActive ? extension.exports : await extension.activate()
 
+	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
+	await waitFor(() => api.isReady())
+
+	// Configure only once the view is ready. At activation the code index calls `refreshSecrets()`
+	// without awaiting it; a key stored while that is in flight is overwritten with `undefined` in
+	// the secret cache, and every request then goes out without a key (401).
 	await api.setConfiguration({
 		apiProvider: "openrouter" as const,
 		openRouterApiKey: process.env.OPENROUTER_API_KEY!,
 		openRouterModelId: "openai/gpt-4.1",
 	})
 
-	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
-	await waitFor(() => api.isReady())
+	acceptCompletionResults(api, RooCodeEventName.Message)
 
 	globalThis.api = api
 
