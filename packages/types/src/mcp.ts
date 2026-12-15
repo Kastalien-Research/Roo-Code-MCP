@@ -1,4 +1,4 @@
-import { z } from "zod"
+import { z } from "zod/v4"
 
 /**
  * Maximum number of MCP tools that can be enabled before showing a warning.
@@ -124,6 +124,13 @@ export type McpToolCallResponse = {
 					text?: string
 					blob?: string
 				}
+		  }
+		| {
+				type: "resource_link"
+				uri: string
+				name: string
+				description?: string
+				mimeType?: string
 		  }
 	>
 	isError?: boolean
