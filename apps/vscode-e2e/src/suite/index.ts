@@ -6,8 +6,9 @@ import Mocha from "mocha"
 import { glob } from "glob"
 import * as vscode from "vscode"
 
-import type { RooCodeAPI } from "@roo-code/types"
+import { RooCodeEventName, type RooCodeAPI } from "@roo-code/types"
 
+import { acceptCompletionResults } from "./accept-completion"
 import { waitFor } from "./utils"
 
 export async function run() {
@@ -30,6 +31,8 @@ export async function run() {
 		openRouterApiKey: process.env.OPENROUTER_API_KEY!,
 		openRouterModelId: "openai/gpt-4.1",
 	})
+
+	acceptCompletionResults(api, RooCodeEventName.Message)
 
 	globalThis.api = api
 
