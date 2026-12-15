@@ -124,7 +124,7 @@ export async function logHttpRequest(log, req, res) {
 	log("http", { ...request, headers: req.headers, ...(raw !== undefined && { raw }) })
 
 	for (const entry of Array.isArray(message) ? message : message ? [message] : []) {
-		log("in", { message: entry, http: request })
+		log("in", { message: entry, http: { ...request, headers: req.headers } })
 	}
 
 	res.on("close", () =>
