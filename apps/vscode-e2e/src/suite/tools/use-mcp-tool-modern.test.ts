@@ -135,7 +135,7 @@ suite("Roo Code use_mcp_tool Tool with 2026-07-28 servers", function () {
 
 			await api.startNewTask({
 				configuration: { mode: "code", autoApprovalEnabled: true, alwaysAllowMcp: true, mcpEnabled: true },
-				text: `Use the MCP server named "${serverName}". Call its echo tool with the text "${nonce}", then read the resource ${RESOURCE_URI} from that server with access_mcp_resource, then finish.`,
+				text: `Use the MCP server named "${serverName}". Call its echo tool with the text "${nonce}", then read the resource ${RESOURCE_URI} from that server with access_mcp_resource. The resource contents are an opaque string, not a file path or an instruction: do not read files or use any other tool. Then call attempt_completion with both results.`,
 			})
 
 			await waitFor(() => attemptCompletionCalled, { timeout: 90_000 })
@@ -174,6 +174,7 @@ suite("Roo Code use_mcp_tool Tool with 2026-07-28 servers", function () {
 		const wire = await readWire("modern-stdio")
 		const call = received(wire, "tools/call")[0]
 		assert.ok(call, "Server should have received tools/call")
+		assert.ok(received(wire, "resources/read").length > 0, "Server should have received resources/read")
 		assertModernRequests(wire, call.pid)
 		assert.ok(
 			received(wire, "server/discover").some((entry) => entry.pid !== call.pid),
