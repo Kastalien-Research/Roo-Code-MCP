@@ -69,6 +69,7 @@
 			"@types/react-dom": "^18.3.5",
 			"zod": "3.25.76",
 			"@modelcontextprotocol/server>zod": "^4.2.0",
+			"@modelcontextprotocol/client>zod": "^4.2.0",
 			"@modelcontextprotocol/core>zod": "^4.2.0"
 		}
 	}
