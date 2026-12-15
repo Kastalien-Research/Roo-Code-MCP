@@ -238,9 +238,12 @@ const connectPrompt = (nonce) =>
 	`You have an MCP server named "${SERVER}". First call its "echo" tool with the text "${nonce}". ` +
 	`Then read its resource "${RESOURCE_URI}". Then finish with attempt_completion, quoting both results exactly. ${GIVE_UP}`
 
+// Without the last two sentences the model may read "slow" as a resource and never call the tool.
 const slowPrompt =
 	`Call the "slow" tool of the MCP server "${SERVER}" exactly once with seconds set to 10. ` +
-	`Then finish with attempt_completion, quoting the result or error. ${GIVE_UP}`
+	`Then finish with attempt_completion, quoting the result or error. ${GIVE_UP} ` +
+	`"slow" is an MCP tool, not a resource: make a use_mcp_tool call, which is the function ` +
+	`"mcp--${SERVER}--slow" in your tool list. Do not use access_mcp_resource.`
 
 const echoPrompt = (nonce) =>
 	`You have an MCP server named "${SERVER}". Call its "echo" tool (an MCP tool call, not a resource read) ` +
