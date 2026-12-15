@@ -1,3 +1,6 @@
+// Must stay first: it has to run before `./utils` loads `@roo-code/types`.
+import "./resolve-poe-code"
+
 import * as path from "path"
 import Mocha from "mocha"
 import { glob } from "glob"
@@ -16,14 +19,21 @@ export async function run() {
 
 	const api = extension.isActive ? extension.exports : await extension.activate()
 
-	await api.setConfiguration({
+	const providerConfiguration = {
 		apiProvider: "openrouter" as const,
 		openRouterApiKey: process.env.OPENROUTER_API_KEY!,
 		openRouterModelId: "openai/gpt-4.1",
-	})
+	}
+
+	await api.setConfiguration(providerConfiguration)
 
 	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
 	await waitFor(() => api.isReady())
+
+	// Set it a second time, or tasks run without the key and the model answers 401. Activation starts the code index
+	// manager in the background, and it re-reads every secret into the extension's cache. A read that began before the
+	// first call stored the key finishes after it and puts the empty value back. Those reads are over by now.
+	await api.setConfiguration(providerConfiguration)
 
 	globalThis.api = api
 
