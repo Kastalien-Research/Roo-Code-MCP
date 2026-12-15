@@ -16,14 +16,16 @@ export async function run() {
 
 	const api = extension.isActive ? extension.exports : await extension.activate()
 
+	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
+	await waitFor(() => api.isReady())
+
+	// Configure only after the webview is ready. Activation reloads secrets in the
+	// background (code index startup), which can discard a key set before that.
 	await api.setConfiguration({
 		apiProvider: "openrouter" as const,
 		openRouterApiKey: process.env.OPENROUTER_API_KEY!,
 		openRouterModelId: "openai/gpt-4.1",
 	})
-
-	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
-	await waitFor(() => api.isReady())
 
 	globalThis.api = api
 
