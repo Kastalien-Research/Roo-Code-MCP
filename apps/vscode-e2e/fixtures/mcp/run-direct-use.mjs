@@ -14,6 +14,9 @@
  * so the OpenRouter key exists only in the CLI's environment; this script never
  * reads it.
  *
+ * Each CLI process gets its own empty temporary HOME, so none of the user's
+ * global skills, rules, modes or settings can reach a run.
+ *
  * Options:
  *   --mode baseline|after  after adds the 2026-07-28 wire checks and exits 1 on any FAIL
  *   --skip-build           use the bundle and CLI that are already built
@@ -172,6 +175,17 @@ async function startServer(script, transport, wireFile, marker) {
 	return { child, port }
 }
 
+/**
+ * The environment of one CLI run. The CLI and the extension find the user's
+ * global configuration (`~/.roo`, `~/.agents`, `~/.vscode-mock`) through HOME.
+ * Inherited ROO_* and XDG_* variables could point back at it, and an inherited
+ * key would take precedence over the one dotenvx loads.
+ */
+function isolatedEnv(home) {
+	const inherited = Object.entries(env).filter(([name]) => !/^(ROO_|XDG_|OPENROUTER_API_KEY$)/.test(name))
+	return { ...Object.fromEntries(inherited), HOME: home, USERPROFILE: home }
+}
+
 /** One CLI process in its own process group, with its transcript saved as it arrives. */
 function startCli(cellDir, workspace, args, { watchShim = false } = {}) {
 	const transcript = path.join(cellDir, "transcript.jsonl")
@@ -189,9 +203,10 @@ function startCli(cellDir, workspace, args, { watchShim = false } = {}) {
 	writeFileSync(transcript, "")
 	writeFileSync(stderr, "")
 
+	const home = mkdtempSync(path.join(os.tmpdir(), "roo-mcp-home-"))
 	const child = spawn(dotenvx, argv, {
 		cwd: workspace,
-		env: { ...env, ROO_FIXTURE_WATCH_LOG: path.join(cellDir, "watch.jsonl") },
+		env: { ...isolatedEnv(home), ROO_FIXTURE_WATCH_LOG: path.join(cellDir, "watch.jsonl") },
 		stdio: ["pipe", "pipe", "pipe"],
 		detached: true,
 	})
@@ -208,7 +223,10 @@ function startCli(cellDir, workspace, args, { watchShim = false } = {}) {
 	const exited = new Promise((resolve) => {
 		child.on("error", () => resolve(-1))
 		child.on("close", (code, signal) => resolve(code ?? signal))
-	}).then((code) => (session.exitCode = code))
+	}).then((code) => {
+		rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+		return (session.exitCode = code)
+	})
 
 	const signal = (name) => {
 		try {
@@ -320,6 +338,12 @@ async function withCell(name, { era, transport }, body) {
 }
 
 const cliExit = (code) => ({ name: "cli: exit code 0", ok: code === 0, detail: code })
+
+/** The isolated HOME and the workspace hold no skills, so any skill use means a leak. */
+function noSkillCheck(transcript) {
+	const events = existsSync(transcript) ? parseJsonLines(readFileSync(transcript, "utf8")) : []
+	return { name: "transcript: no skill loaded", ok: !events.some((e) => e.tool_use?.name === "skill") }
+}
 
 // ---------------------------------------------------------------------------
 // Cells
@@ -470,6 +494,7 @@ report(`date: ${new Date().toISOString()}`)
 report(`head: ${git("rev-parse", "HEAD")}${git("status", "--porcelain") ? " (dirty)" : ""}`)
 report(`model: ${flags.model}`)
 report(`bundle: ${bundle} sha256=${createHash("sha256").update(readFileSync(bundle)).digest("hex")}`)
+report("home: a fresh temporary directory per CLI process")
 report("config-* cells emulate VS Code file watchers in the CLI (cli-watch-shim.mjs)")
 
 let failures = 0
@@ -482,8 +507,10 @@ for (const name of selected) {
 		checks = [{ name: "runner", ok: false, detail: String(error?.stack ?? error) }]
 	}
 
+	checks.push(noSkillCheck(path.join(out, name, "transcript.jsonl")))
+
 	const failed = checks.filter((c) => !c.ok)
-	const ok = checks.length > 0 && failed.length === 0
+	const ok = failed.length === 0
 	if (!ok) failures++
 
 	const wire = readWire(path.join(out, name, "wire.jsonl"))
