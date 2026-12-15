@@ -10,7 +10,8 @@ import { parseArgs } from "node:util"
 
 export const INSTRUCTIONS = "Fixture server instructions: use the echo tool to repeat a piece of text."
 export const RESOURCE_URI = "fixture://status"
-export const RESOURCE_TEXT = "fixture-resource-text-7f3a9c"
+export const RESOURCE_TEXT =
+	"The fixture status is OK (marker 7f3a9c). This sentence is the whole content of the resource."
 export const TEMPLATE_URI = "fixture://greeting/{name}"
 export const SLOW_DONE_TEXT = "slow-tool-finished"
 
