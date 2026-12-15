@@ -77,12 +77,12 @@ vi.mock("fs/promises")
 vi.mock("../../../core/webview/ClineProvider")
 
 // Mock the MCP SDK modules
-vi.mock("@modelcontextprotocol/sdk/client/stdio.js", () => ({
+vi.mock("@modelcontextprotocol/client/stdio", () => ({
 	StdioClientTransport: vi.fn(),
 	getDefaultEnvironment: vi.fn().mockReturnValue({ PATH: "/usr/bin" }),
 }))
 
-vi.mock("@modelcontextprotocol/sdk/client/index.js", () => ({
+vi.mock("@modelcontextprotocol/client", () => ({
 	Client: vi.fn(),
 }))
 
@@ -188,7 +188,7 @@ describe("McpHub", () => {
 	describe("Discriminated union type handling", () => {
 		it("should create connected connections with proper type", async () => {
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -204,14 +204,16 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}
 
 			Client.mockImplementation(() => mockClient)
@@ -307,7 +309,7 @@ describe("McpHub", () => {
 					errorHistory: [],
 				} as any,
 				client: {
-					request: vi.fn().mockResolvedValue({ result: "success" }),
+					callTool: vi.fn().mockResolvedValue({ result: "success" }),
 				} as any,
 				transport: {} as any,
 			}
@@ -318,7 +320,7 @@ describe("McpHub", () => {
 			// Call tool should work with connected server
 			const result = await mcpHub.callTool("test-server", "test-tool", {})
 			expect(result).toEqual({ result: "success" })
-			expect(connectedConnection.client.request).toHaveBeenCalled()
+			expect(connectedConnection.client.callTool).toHaveBeenCalled()
 
 			// Now test with a disconnected connection
 			const disconnectedConnection: DisconnectedMcpConnection = {
@@ -356,7 +358,7 @@ describe("McpHub", () => {
 			vi.mocked(chokidar.watch).mockReturnValue(mockWatcher as any)
 
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -372,14 +374,16 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}
 
 			Client.mockImplementation(() => mockClient)
@@ -429,7 +433,7 @@ describe("McpHub", () => {
 			})
 
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -445,14 +449,16 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}
 
 			Client.mockImplementation(() => mockClient)
@@ -639,7 +645,7 @@ describe("McpHub", () => {
 
 		it("should handle connection type checks safely", async () => {
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -655,14 +661,16 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}
 
 			Client.mockImplementation(() => mockClient)
@@ -711,7 +719,7 @@ describe("McpHub", () => {
 
 		it("should handle connection deletion safely", async () => {
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -727,14 +735,16 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}
 
 			Client.mockImplementation(() => mockClient)
@@ -938,7 +948,7 @@ describe("McpHub", () => {
 					source: "global",
 				} as any,
 				client: {
-					request: vi.fn().mockResolvedValue({
+					listTools: vi.fn().mockResolvedValue({
 						tools: [
 							{ name: "tool1", description: "Tool 1" },
 							{ name: "tool2", description: "Tool 2" },
@@ -986,7 +996,7 @@ describe("McpHub", () => {
 					source: "global",
 				} as any,
 				client: {
-					request: vi.fn().mockResolvedValue({
+					listTools: vi.fn().mockResolvedValue({
 						tools: [
 							{ name: "tool1", description: "Tool 1" },
 							{ name: "specific-tool", description: "Specific Tool" },
@@ -1032,7 +1042,7 @@ describe("McpHub", () => {
 					source: "global",
 				} as any,
 				client: {
-					request: vi.fn().mockResolvedValue({
+					listTools: vi.fn().mockResolvedValue({
 						tools: [
 							{ name: "allowed-tool", description: "Allowed Tool" },
 							{ name: "not-allowed-tool", description: "Not Allowed Tool" },
@@ -1431,7 +1441,7 @@ describe("McpHub", () => {
 					status: "connected" as const,
 				},
 				client: {
-					request: vi.fn().mockResolvedValue({ result: "success" }),
+					callTool: vi.fn().mockResolvedValue({ result: "success" }),
 				} as any,
 				transport: {
 					start: vi.fn(),
@@ -1445,15 +1455,8 @@ describe("McpHub", () => {
 			await mcpHub.callTool("test-server", "some-tool", {})
 
 			// Verify the request was made with correct parameters
-			expect(mockConnection.client!.request).toHaveBeenCalledWith(
-				{
-					method: "tools/call",
-					params: {
-						name: "some-tool",
-						arguments: {},
-					},
-				},
-				expect.any(Object),
+			expect(mockConnection.client!.callTool).toHaveBeenCalledWith(
+				{ name: "some-tool", arguments: {} },
 				expect.objectContaining({ timeout: 60000 }), // Default 60 second timeout
 			)
 		})
@@ -1495,7 +1498,7 @@ describe("McpHub", () => {
 						status: "connected",
 					},
 					client: {
-						request: vi.fn().mockResolvedValue({ content: [] }),
+						callTool: vi.fn().mockResolvedValue({ content: [] }),
 					} as any,
 					transport: {} as any,
 				}
@@ -1503,8 +1506,7 @@ describe("McpHub", () => {
 				mcpHub.connections = [mockConnection]
 				await mcpHub.callTool("test-server", "test-tool")
 
-				expect(mockConnection.client!.request).toHaveBeenCalledWith(
-					expect.anything(),
+				expect(mockConnection.client!.callTool).toHaveBeenCalledWith(
 					expect.anything(),
 					expect.objectContaining({ timeout: 60000 }), // 60 seconds in milliseconds
 				)
@@ -1519,7 +1521,7 @@ describe("McpHub", () => {
 						status: "connected",
 					},
 					client: {
-						request: vi.fn().mockResolvedValue({ content: [] }),
+						callTool: vi.fn().mockResolvedValue({ content: [] }),
 					} as any,
 					transport: {} as any,
 				}
@@ -1527,8 +1529,7 @@ describe("McpHub", () => {
 				mcpHub.connections = [mockConnection]
 				await mcpHub.callTool("test-server", "test-tool")
 
-				expect(mockConnection.client!.request).toHaveBeenCalledWith(
-					expect.anything(),
+				expect(mockConnection.client!.callTool).toHaveBeenCalledWith(
 					expect.anything(),
 					expect.objectContaining({ timeout: 120000 }), // 120 seconds in milliseconds
 				)
@@ -1609,7 +1610,7 @@ describe("McpHub", () => {
 						source: "global",
 					} as any,
 					client: {
-						request: vi.fn().mockResolvedValue({ content: [] }),
+						callTool: vi.fn().mockResolvedValue({ content: [] }),
 					} as any,
 					transport: {} as any,
 				}
@@ -1635,7 +1636,7 @@ describe("McpHub", () => {
 						status: "connected",
 					},
 					client: {
-						request: vi.fn().mockResolvedValue({ content: [] }),
+						callTool: vi.fn().mockResolvedValue({ content: [] }),
 					} as any,
 					transport: {} as any,
 				}
@@ -1646,8 +1647,7 @@ describe("McpHub", () => {
 				await mcpHub.callTool("test-server", "test-tool")
 
 				// Verify default timeout was used
-				expect(mockConnectionInvalid.client!.request).toHaveBeenCalledWith(
-					expect.anything(),
+				expect(mockConnectionInvalid.client!.callTool).toHaveBeenCalledWith(
 					expect.anything(),
 					expect.objectContaining({ timeout: 60000 }), // Default 60 seconds
 				)
@@ -1742,7 +1742,7 @@ describe("McpHub", () => {
 
 		it("should disconnect all servers when MCP is toggled from enabled to disabled", async () => {
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -1758,14 +1758,16 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			const mockClient = {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}
 
 			Client.mockImplementation(() => mockClient)
@@ -1862,7 +1864,7 @@ describe("McpHub", () => {
 			vi.clearAllMocks()
 
 			// Mock StdioClientTransport
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
 			const StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 
 			const mockTransport = {
@@ -1878,14 +1880,16 @@ describe("McpHub", () => {
 			StdioClientTransport.mockImplementation(() => mockTransport)
 
 			// Mock Client
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const clientModule = await import("@modelcontextprotocol/client")
 			const Client = clientModule.Client as ReturnType<typeof vi.fn>
 
 			Client.mockImplementation(() => ({
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}))
 
 			// Mock provider with mcpEnabled: true
@@ -2028,8 +2032,8 @@ describe("McpHub", () => {
 			vi.clearAllMocks()
 
 			// Get references to the mocked constructors
-			const stdioModule = await import("@modelcontextprotocol/sdk/client/stdio.js")
-			const clientModule = await import("@modelcontextprotocol/sdk/client/index.js")
+			const stdioModule = await import("@modelcontextprotocol/client/stdio")
+			const clientModule = await import("@modelcontextprotocol/client")
 			StdioClientTransport = stdioModule.StdioClientTransport as ReturnType<typeof vi.fn>
 			Client = clientModule.Client as ReturnType<typeof vi.fn>
 
@@ -2072,7 +2076,9 @@ describe("McpHub", () => {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}))
 
 			// Create a new McpHub instance
@@ -2134,7 +2140,9 @@ describe("McpHub", () => {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}))
 
 			// Create a new McpHub instance
@@ -2196,7 +2204,9 @@ describe("McpHub", () => {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}))
 
 			// Create a new McpHub instance
@@ -2265,7 +2275,9 @@ describe("McpHub", () => {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}))
 
 			// Create a new McpHub instance
@@ -2338,7 +2350,9 @@ describe("McpHub", () => {
 				connect: vi.fn().mockResolvedValue(undefined),
 				close: vi.fn().mockResolvedValue(undefined),
 				getInstructions: vi.fn().mockReturnValue("test instructions"),
-				request: vi.fn().mockResolvedValue({ tools: [], resources: [], resourceTemplates: [] }),
+				listTools: vi.fn().mockResolvedValue({ tools: [] }),
+				listResources: vi.fn().mockResolvedValue({ resources: [] }),
+				listResourceTemplates: vi.fn().mockResolvedValue({ resourceTemplates: [] }),
 			}))
 
 			// Create a new McpHub instance
