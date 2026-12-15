@@ -166,14 +166,14 @@ sequenceDiagram
 
 Versions are pinned in [`src/package.json`](../../package.json#L436).
 
-| Package                     | Used at                                                                                                               | Purpose                                                           |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `@modelcontextprotocol/sdk` | [`Client`](./McpHub.ts#L688), [stdio](./McpHub.ts#L723), [streamable-http](./McpHub.ts#L783), [SSE](./McpHub.ts#L827) | Protocol client and the three transports                          |
-| `reconnecting-eventsource`  | [`McpHub.ts:826`](./McpHub.ts#L826)                                                                                   | Replaces `global.EventSource` for SSE reconnects                  |
-| `chokidar`                  | [`setupFileWatcher`](./McpHub.ts#L1178)                                                                               | Restart a stdio server when its `watchPaths` or entry file change |
-| `zod`                       | [`ServerConfigSchema`](./McpHub.ts#L143), [`validateServerConfig`](./McpHub.ts#L215)                                  | Config validation and transport-type inference                    |
-| `fast-deep-equal`           | [`updateServerConnections`](./McpHub.ts#L1109)                                                                        | Skip reconnects when a config did not change                      |
-| `delay`                     | [`restartConnection`](./McpHub.ts#L1254)                                                                              | Pause before reconnecting                                         |
+| Package                        | Used at                                                                                                               | Purpose                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `@modelcontextprotocol/client` | [`Client`](./McpHub.ts#L679), [stdio](./McpHub.ts#L716), [streamable-http](./McpHub.ts#L775), [SSE](./McpHub.ts#L819) | SDK v2: protocol client (`auto` version negotiation) and the three transports |
+| `reconnecting-eventsource`     | [`McpHub.ts:818`](./McpHub.ts#L818)                                                                                   | Replaces `global.EventSource` for SSE reconnects                              |
+| `chokidar`                     | [`setupFileWatcher`](./McpHub.ts#L1178)                                                                               | Restart a stdio server when its `watchPaths` or entry file change             |
+| `zod` (`zod/v4`)               | [`ServerConfigSchema`](./McpHub.ts#L134), [`validateServerConfig`](./McpHub.ts#L206)                                  | Config validation and transport-type inference                                |
+| `fast-deep-equal`              | [`updateServerConnections`](./McpHub.ts#L1109)                                                                        | Skip reconnects when a config did not change                                  |
+| `delay`                        | [`restartConnection`](./McpHub.ts#L1254)                                                                              | Pause before reconnecting                                                     |
 
 ### VS Code API
 
