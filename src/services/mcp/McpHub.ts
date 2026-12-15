@@ -2,18 +2,9 @@ import * as fs from "fs/promises"
 import * as path from "path"
 
 import * as vscode from "vscode"
-import { Client } from "@modelcontextprotocol/sdk/client/index.js"
-import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js"
-import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js"
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
+import { Client, SSEClientTransport, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/client/stdio"
 import ReconnectingEventSource from "reconnecting-eventsource"
-import {
-	CallToolResultSchema,
-	ListResourcesResultSchema,
-	ListResourceTemplatesResultSchema,
-	ListToolsResultSchema,
-	ReadResourceResultSchema,
-} from "@modelcontextprotocol/sdk/types.js"
 import chokidar, { FSWatcher } from "chokidar"
 import delay from "delay"
 import deepEqual from "fast-deep-equal"
@@ -692,6 +683,8 @@ export class McpHub {
 				},
 				{
 					capabilities: {},
+					// Probe with server/discover, fall back to initialize on older servers
+					versionNegotiation: { mode: "auto" },
 				},
 			)
 
@@ -750,9 +743,8 @@ export class McpHub {
 					await this.notifyWebviewOfServerChanges()
 				}
 
-				// transport.stderr is only available after the process has been started. However we can't start it separately from the .connect() call because it also starts the transport. And we can't place this after the connect call since we need to capture the stderr stream before the connection is established, in order to capture errors during the connection process.
-				// As a workaround, we start the transport ourselves, and then monkey-patch the start method to no-op so that .connect() doesn't try to start it again.
-				await transport.start()
+				// With stderr: "pipe" the stream exists before the process starts, so listen now to
+				// capture errors raised while connecting. client.connect() starts the process.
 				const stderrStream = transport.stderr
 				if (stderrStream) {
 					stderrStream.on("data", async (data: Buffer) => {
@@ -852,11 +844,6 @@ export class McpHub {
 				throw new Error(`Unsupported MCP server type: ${(configInjected as any).type}`)
 			}
 
-			// Only override transport.start for stdio transports that have already been started
-			if (configInjected.type === "stdio") {
-				transport.start = async () => {}
-			}
-
 			// Create a connected connection
 			const connection: ConnectedMcpConnection = {
 				type: "connected",
@@ -875,7 +862,8 @@ export class McpHub {
 			this.connections.push(connection)
 
 			// Connect (this will automatically start the transport)
-			await client.connect(transport)
+			// HTTP+SSE predates 2026-07-28, so skip the version probe for it
+			await client.connect(transport, configInjected.type === "sse" ? { prior: { kind: "legacy" } } : undefined)
 			connection.server.status = "connected"
 			connection.server.error = ""
 			connection.server.instructions = client.getInstructions()
@@ -986,7 +974,7 @@ export class McpHub {
 				return []
 			}
 
-			const response = await connection.client.request({ method: "tools/list" }, ListToolsResultSchema)
+			const response = await connection.client.listTools(undefined, { cacheMode: "refresh" })
 
 			// Determine the actual source of the server
 			const actualSource = connection.server.source || "global"
@@ -1043,7 +1031,7 @@ export class McpHub {
 			if (!connection || connection.type !== "connected") {
 				return []
 			}
-			const response = await connection.client.request({ method: "resources/list" }, ListResourcesResultSchema)
+			const response = await connection.client.listResources(undefined, { cacheMode: "refresh" })
 			return response?.resources || []
 		} catch (error) {
 			// console.error(`Failed to fetch resources for ${serverName}:`, error)
@@ -1060,10 +1048,7 @@ export class McpHub {
 			if (!connection || connection.type !== "connected") {
 				return []
 			}
-			const response = await connection.client.request(
-				{ method: "resources/templates/list" },
-				ListResourceTemplatesResultSchema,
-			)
+			const response = await connection.client.listResourceTemplates(undefined, { cacheMode: "refresh" })
 			return response?.resourceTemplates || []
 		} catch (error) {
 			// console.error(`Failed to fetch resource templates for ${serverName}:`, error)
@@ -1716,15 +1701,7 @@ export class McpHub {
 		if (connection.server.disabled) {
 			throw new Error(`Server "${serverName}" is disabled`)
 		}
-		return await connection.client.request(
-			{
-				method: "resources/read",
-				params: {
-					uri,
-				},
-			},
-			ReadResourceResultSchema,
-		)
+		return await connection.client.readResource({ uri }, { cacheMode: "bypass" })
 	}
 
 	async callTool(
@@ -1753,19 +1730,11 @@ export class McpHub {
 			timeout = 60 * 1000
 		}
 
-		return await connection.client.request(
-			{
-				method: "tools/call",
-				params: {
-					name: toolName,
-					arguments: toolArguments,
-				},
-			},
-			CallToolResultSchema,
-			{
-				timeout,
-			},
-		)
+		const result = await connection.client.callTool({ name: toolName, arguments: toolArguments }, { timeout })
+
+		// The SDK's content union also has resource_link, which McpToolCallResponse does not
+		// declare. Consumers skip content types they do not know.
+		return result as McpToolCallResponse
 	}
 
 	/**
