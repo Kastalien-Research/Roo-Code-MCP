@@ -163,7 +163,8 @@ suite("Roo Code MCP 2026-07-28 servers", function () {
 		}
 
 		httpServer?.kill()
-		await fs.rm(logDir, { recursive: true, force: true })
+		// The fixture servers may still be appending their exit records, so retry a removal that finds a new file.
+		await fs.rm(logDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
 	})
 
 	teardown(async () => {
