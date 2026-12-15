@@ -64,6 +64,10 @@ stdio server so that baseline and after are comparable.
 `use-mcp-tool-modern.test.ts` uses `modern-server.mjs` and needs `node` on `PATH`. Build first, then run one file at a
 time:
 
+`test:run` also bundles `@roo-code/types` from source into `out/node_modules/`. The suite is compiled to CommonJS, and
+the package's own CJS build cannot be loaded: it requires `ai-sdk-provider-poe/code`, which is exported for `import`
+only.
+
 ```sh
 HEAVY=../_shared/heavy.sh
 $HEAVY pnpm exec turbo bundle --filter=roo-cline --concurrency=2
