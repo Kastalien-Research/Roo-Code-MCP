@@ -16,14 +16,21 @@ export async function run() {
 
 	const api = extension.isActive ? extension.exports : await extension.activate()
 
-	await api.setConfiguration({
+	const providerSettings = {
 		apiProvider: "openrouter" as const,
 		openRouterApiKey: process.env.OPENROUTER_API_KEY!,
 		openRouterModelId: "openai/gpt-4.1",
-	})
+	}
+
+	await api.setConfiguration(providerSettings)
 
 	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
 	await waitFor(() => api.isReady())
+
+	// Apply the settings again now that the extension has finished starting. After the
+	// first call the key is in SecretStorage but missing from the in-memory secret cache
+	// (apparently overwritten by a startup refresh), and every request fails with a 401.
+	await api.setConfiguration(providerSettings)
 
 	globalThis.api = api
 
