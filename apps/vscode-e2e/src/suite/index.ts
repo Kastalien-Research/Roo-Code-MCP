@@ -16,14 +16,16 @@ export async function run() {
 
 	const api = extension.isActive ? extension.exports : await extension.activate()
 
+	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
+	await waitFor(() => api.isReady())
+
+	// Configure only once the webview is ready. Activation reloads secrets in the background (CodeIndexManager calls
+	// ContextProxy.refreshSecrets), and a key stored while that is in flight gets overwritten with the old empty value.
 	await api.setConfiguration({
 		apiProvider: "openrouter" as const,
 		openRouterApiKey: process.env.OPENROUTER_API_KEY!,
 		openRouterModelId: "openai/gpt-4.1",
 	})
-
-	await vscode.commands.executeCommand("roo-cline.SidebarProvider.focus")
-	await waitFor(() => api.isReady())
 
 	globalThis.api = api
 
